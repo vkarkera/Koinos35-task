@@ -2,13 +2,23 @@ import React, { createContext, useCallback, useContext, useState } from 'react';
 
 const DataContext = createContext();
 
+
 export function DataProvider({ children }) {
   const [items, setItems] = useState([]);
 
-  const fetchItems = useCallback(async () => {
-    const res = await fetch('http://localhost:3001/api/items?limit=500'); // Intentional bug: backend ignores limit
+  // fetchItems now supports { signal, q, page, limit }
+  const fetchItems = useCallback(async ({ signal, q, page, limit } = {}) => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (limit) params.set('limit', limit);
+    if (page) params.set('page', page);
+    const url = '/api/items' + (params.toString() ? `?${params.toString()}` : '');
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw res;
     const json = await res.json();
-    setItems(json);
+    if (!signal?.aborted) {
+      setItems(json);
+    }
   }, []);
 
   return (
